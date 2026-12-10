@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>THE MOMENT BETWEEN: A Game of Probability</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Inter:wght@400;500;700&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+/* ============ 1. TOKEN WARNA & DASAR (edit palet di sini) ============ */
+:root{
+  --navy:#101a33; --navy2:#1b2a4a; --blue:#6b8cae; --pink:#d4a5a5;
+  --cream:#f3ead9; --orange:#e08e45; --ink:#2a2f3f; --good:#6fa58a; --bad:#c76b6b;
+  --hand:'Caveat',cursive; --type:'Special Elite','Courier New',monospace; --sans:'Inter',system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:radial-gradient(ellipse at 20% 10%,#24365e 0%,var(--navy) 55%,#0a1124 100%);color:var(--cream);font-family:var(--sans);overflow-x:hidden;line-height:1.55}
+button{font-family:inherit;cursor:pointer;border:none;color:inherit}
+/* efek grain foto analog */
+#grain{position:fixed;inset:-50%;z-index:90;pointer-events:none;opacity:.12;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  animation:grain 1s steps(6) infinite}
+@keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(-3%,2%)}50%{transform:translate(2%,-3%)}75%{transform:translate(-2%,-1%)}100%{transform:translate(3%,3%)}}
+#vignette{position:fixed;inset:0;z-index:89;pointer-events:none;box-shadow:inset 0 0 160px 40px rgba(5,8,20,.75)}
+#fx{position:fixed;inset:0;z-index:1;pointer-events:none}
+
+/* ============ 2. NAVIGASI ATAS ============ */
+#topbar{position:sticky;top:0;z-index:50;display:flex;gap:6px;align-items:center;padding:8px 12px;background:rgba(10,17,36,.85);backdrop-filter:blur(6px);border-bottom:1px solid rgba(243,234,217,.12);overflow-x:auto;white-space:nowrap}
+#topbar.hidden{display:none}
+.nbtn{background:transparent;padding:6px 12px;border-radius:20px;font-size:.82rem;color:var(--cream);border:1px solid rgba(243,234,217,.22);transition:.2s}
+.nbtn:hover,.nbtn.on{background:var(--pink);color:var(--navy);border-color:var(--pink)}
+.spacer{flex:1}
+.exp-pill{font-family:var(--type);font-size:.85rem;color:var(--orange);padding:4px 10px;border:1px dashed var(--orange);border-radius:6px}
+.pbar{height:6px;background:rgba(243,234,217,.15);border-radius:6px;overflow:hidden}
+.pbar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--pink),var(--orange));transition:width .6s}
+
+/* ============ 3. LAYAR (screen) ============ */
+.screen{display:none;position:relative;z-index:5;min-height:calc(100vh - 50px);padding:28px 18px 60px;max-width:1050px;margin:0 auto;animation:fadeIn .7s ease}
+.screen.active{display:block}
+@keyframes fadeIn{from{opacity:0;filter:blur(8px);transform:translateY(10px)}to{opacity:1;filter:none;transform:none}}
+h1,h2,h3{font-weight:700}
+.hand{font-family:var(--hand);font-weight:700}
+.type{font-family:var(--type)}
+.btn{display:inline-block;padding:12px 26px;border-radius:4px;background:var(--cream);color:var(--navy);font-family:var(--type);letter-spacing:.12em;font-size:.95rem;transition:.25s;box-shadow:4px 4px 0 var(--blue)}
+.btn:hover{transform:translate(-2px,-2px);box-shadow:7px 7px 0 var(--pink)}
+.btn.alt{background:transparent;color:var(--cream);border:1.5px solid var(--cream);box-shadow:none}
+.btn.alt:hover{background:var(--cream);color:var(--navy)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+
+/* ============ 4. MENU UTAMA ============ */
+#menu{text-align:center;display:none;flex-direction:column;align-items:center;justify-content:center;padding-top:5vh}
+#menu.active{display:flex}
+.moth-big{width:130px;height:130px;animation:float 5s ease-in-out infinite;filter:drop-shadow(0 0 22px rgba(107,140,174,.8))}
+@keyframes float{50%{transform:translateY(-16px) rotate(3deg)}}
+.title{font-family:var(--type);font-size:clamp(1.9rem,6vw,3.8rem);letter-spacing:.06em;line-height:1.1;margin-top:14px;text-shadow:3px 3px 0 #000a,0 0 30px rgba(212,165,165,.35)}
+.title small{display:block;font-size:.34em;letter-spacing:.35em;color:var(--pink);margin-top:10px}
+.tag{font-family:var(--hand);font-size:1.7rem;color:var(--blue);margin:14px 0 26px;transform:rotate(-2deg)}
+.menu-btns{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+.menu-prog{width:min(360px,90%);margin-top:34px;font-size:.85rem}
+.menu-prog .type{display:flex;justify-content:space-between;margin-bottom:6px;color:var(--cream)}
+.polaroid-deco{position:absolute;width:120px;height:140px;background:var(--cream);padding:8px 8px 28px;box-shadow:0 8px 24px #000a;opacity:.85}
+.polaroid-deco i{display:block;width:100%;height:100%;background:linear-gradient(135deg,var(--blue),var(--navy2))}
+.pd1{left:4%;top:12%;transform:rotate(-9deg)}.pd2{right:5%;top:20%;transform:rotate(7deg)}.pd2 i{background:linear-gradient(160deg,var(--pink),var(--navy2))}
+.pd3{left:10%;bottom:8%;transform:rotate(5deg)}.pd3 i{background:linear-gradient(200deg,var(--orange),var(--navy2))}
+@media(max-width:720px){.polaroid-deco{display:none}}
+
+/* ============ 5. PAGE JURNAL (kertas) ============ */
+.paper{background:var(--cream);color:var(--ink);padding:28px 30px;border-radius:3px;box-shadow:0 14px 40px #000b;position:relative;
+  background-image:repeating-linear-gradient(transparent 0 31px,rgba(107,140,174,.28) 31px 32px)}
+.paper::before{content:"";position:absolute;left:46px;top:0;bottom:0;width:2px;background:rgba(199,107,107,.4)}
+.paper>*{position:relative}
+.paper h2{font-family:var(--type);font-size:1.5rem;margin-bottom:4px;color:var(--navy2);padding-left:36px}
+.paper .sub{font-family:var(--hand);font-size:1.5rem;color:var(--orange);padding-left:36px;margin-bottom:12px}
+.paper p,.paper ul,.paper ol,.paper .box{padding-left:36px;margin-bottom:12px}
+.paper ul,.paper ol{padding-left:62px}
+.paper li{margin-bottom:4px}
+.tape{position:absolute;top:-14px;left:50%;width:110px;height:28px;background:rgba(212,165,165,.7);transform:translateX(-50%) rotate(-2deg);z-index:3}
+.hl{background:linear-gradient(transparent 55%,rgba(224,142,69,.45) 55%);padding:0 2px}
+.formula{display:block;margin:12px 0 12px 36px;font-family:var(--type);font-size:1.25rem;background:var(--navy2);color:var(--cream);padding:12px 18px;border-left:5px solid var(--orange);width:max-content;max-width:calc(100% - 36px)}
+.sticky{margin:14px 0 14px 36px;padding:14px 16px;background:#f3d77a;color:#3a3216;font-family:var(--hand);font-size:1.35rem;transform:rotate(-1deg);box-shadow:3px 4px 10px #0004;max-width:560px}
+.sticky.pink{background:#e7b9b9;color:#4a2323;transform:rotate(1deg)}
+.dialog{margin:12px 0 14px 36px;padding:10px 14px;border-left:4px solid var(--blue);background:rgba(107,140,174,.14);font-style:italic}
+.dialog b{font-style:normal;font-family:var(--hand);font-size:1.25rem;color:var(--navy2)}
+.example{margin:14px 0 14px 36px;border:2px dashed var(--navy2);padding:12px 16px;background:rgba(255,255,255,.55)}
+.example h4{font-family:var(--type);color:var(--bad);margin-bottom:6px}
+.example .step{padding:2px 0 2px 0}
+table.mini{margin:8px 0 12px 36px;border-collapse:collapse;font-size:.9rem;background:#fff9}
+table.mini td,table.mini th{border:1px solid var(--navy2);padding:4px 9px;text-align:center}
+table.mini th{background:var(--navy2);color:var(--cream)}
+.pager{display:flex;justify-content:space-between;gap:10px;margin-top:22px;flex-wrap:wrap}
+
+/* ============ 6. HUB CHAPTER (polaroid berserakan) ============ */
+.hub{display:flex;flex-wrap:wrap;justify-content:center;gap:26px;margin-top:24px}
+.chap-card{width:230px;background:var(--cream);color:var(--ink);padding:12px 12px 18px;box-shadow:0 12px 30px #000b;transition:.3s;text-align:left;position:relative}
+.chap-card:nth-child(1){transform:rotate(-4deg)}.chap-card:nth-child(2){transform:rotate(3deg) translateY(16px)}
+.chap-card:nth-child(3){transform:rotate(-2deg) translateY(-6px)}.chap-card:nth-child(4){transform:rotate(5deg) translateY(10px)}
+.chap-card:hover{transform:rotate(0) scale(1.06) translateY(-6px);z-index:4}
+.chap-card .ph{height:130px;display:flex;align-items:center;justify-content:center;font-family:var(--type);font-size:3rem;color:var(--cream);margin-bottom:10px}
+.chap-card h3{font-family:var(--type);font-size:.95rem;color:var(--navy2)}
+.chap-card p{font-family:var(--hand);font-size:1.25rem;color:var(--orange)}
+.done-stamp{position:absolute;top:8px;right:8px;background:var(--good);color:#fff;font-family:var(--type);font-size:.7rem;padding:3px 7px;transform:rotate(8deg);display:none}
+.chap-card.done .done-stamp{display:block}
+
+/* ============ 7. KUIS ============ */
+.q-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;font-family:var(--type)}
+.q-card{background:rgba(27,42,74,.8);border:1px solid rgba(243,234,217,.2);padding:22px;border-radius:4px;margin-top:14px;box-shadow:0 10px 30px #0008}
+.q-ep{font-family:var(--hand);font-size:1.5rem;color:var(--pink)}
+.q-text{font-size:1.1rem;margin:8px 0 16px}
+.opt{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:11px 14px;margin-bottom:9px;background:rgba(243,234,217,.07);border:1.5px solid rgba(243,234,217,.25);border-radius:4px;transition:.2s;font-size:1rem}
+.opt b{font-family:var(--type);width:28px;height:28px;border-radius:50%;background:var(--blue);color:var(--navy);display:flex;align-items:center;justify-content:center;flex:none}
+.opt:hover:not(:disabled){background:rgba(243,234,217,.16)}
+.opt.sel{border-color:var(--orange);background:rgba(224,142,69,.2)}
+.opt.right{border-color:var(--good);background:rgba(111,165,138,.3)}
+.opt.wrong{border-color:var(--bad);background:rgba(199,107,107,.3)}
+.opt:disabled{cursor:default}
+.feedback{margin-top:14px;padding:16px;border-radius:4px;display:none;animation:fadeIn .5s}
+.feedback.ok{display:block;background:rgba(111,165,138,.2);border:1px solid var(--good)}
+.feedback.no{display:block;background:rgba(199,107,107,.2);border:1px solid var(--bad)}
+.feedback h3{font-family:var(--type);margin-bottom:6px}
+.feedback .exp-line{margin-top:6px;font-size:.95rem}
+.diff{font-family:var(--type);font-size:.75rem;padding:2px 8px;border-radius:10px;background:var(--blue);color:var(--navy)}
+.result-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:20px 0}
+.stat{background:var(--cream);color:var(--ink);padding:16px;text-align:center;box-shadow:0 8px 20px #000a;transform:rotate(-1.5deg)}
+.stat:nth-child(even){transform:rotate(1.5deg)}
+.stat b{display:block;font-family:var(--type);font-size:2rem;color:var(--navy2)}
+
+/* ============ 8. REFLEKSI ============ */
+.rq{margin:0 0 20px 36px}
+.rq label.q{display:block;font-family:var(--type);margin-bottom:6px}
+.scale{display:flex;gap:8px;margin-bottom:8px}
+.scale button{width:40px;height:40px;border-radius:50%;background:transparent;border:2px solid var(--navy2);color:var(--navy2);font-family:var(--type);font-size:1.05rem}
+.scale button.on{background:var(--orange);border-color:var(--orange);color:#fff}
+textarea{width:calc(100% - 4px);min-height:70px;padding:8px;background:rgba(255,255,255,.7);border:1px solid var(--navy2);font-family:var(--hand);font-size:1.3rem;color:var(--ink);resize:vertical}
+.ending{text-align:center;padding:30px 10px;display:none}
+.ending.show{display:block;animation:fadeIn 1.4s}
+.ending blockquote{font-family:var(--hand);font-size:clamp(1.6rem,4vw,2.4rem);color:var(--pink);max-width:700px;margin:20px auto;line-height:1.3}
+
+/* ============ 9. MODAL / TOAST / REWIND ============ */
+.modal{position:fixed;inset:0;z-index:70;background:rgba(5,8,20,.8);display:none;align-items:center;justify-content:center;padding:16px}
+.modal.show{display:flex}
+.modal .paper{max-width:620px;width:100%;max-height:88vh;overflow:auto}
+.close-x{position:absolute;right:12px;top:8px;background:none;font-size:1.6rem;color:var(--navy2);z-index:5}
+#toast{position:fixed;right:14px;bottom:14px;z-index:95;display:flex;flex-direction:column;gap:8px}
+.toast{background:var(--cream);color:var(--navy);padding:10px 16px;border-left:6px solid var(--orange);font-family:var(--type);font-size:.85rem;box-shadow:0 6px 18px #000a;animation:fadeIn .5s}
+#rewind{position:fixed;inset:0;z-index:88;display:none;align-items:center;justify-content:center;background:repeating-linear-gradient(0deg,rgba(107,140,174,.18) 0 3px,rgba(0,0,0,.28) 3px 6px);pointer-events:none}
+#rewind.go{display:flex;animation:rw .9s ease forwards}
+#rewind span{font-family:var(--type);font-size:clamp(2rem,8vw,5rem);letter-spacing:.2em;color:var(--cream);text-shadow:3px 0 var(--pink),-3px 0 var(--blue)}
+@keyframes rw{0%{opacity:0;filter:hue-rotate(0)}20%{opacity:1}100%{opacity:0;filter:hue-rotate(90deg)}}
+#cine{position:fixed;inset:0;background:#000;z-index:92;opacity:0;pointer-events:none;transition:opacity .45s}
+#cine.on{opacity:1}
+.ach-list{display:grid;gap:8px;margin:0 0 0 36px;padding-right:12px}
+.ach{padding:8px 12px;border:1px dashed var(--navy2);opacity:.45}
+.ach.got{opacity:1;background:rgba(224,142,69,.2);border-style:solid}
+/* ============ 10. LAPISAN ESTETIKA TAMBAHAN ============ */
+/* kebocoran cahaya film */
+#leak{position:fixed;inset:0;z-index:88;pointer-events:none;mix-blend-mode:screen;opacity:.35;
+  background:radial-gradient(ellipse at 0% 0%,rgba(224,142,69,.5),transparent 45%),radial-gradient(ellipse at 100% 100%,rgba(212,165,165,.4),transparent 45%);
+  animation:leak 14s ease-in-out infinite alternate}
+@keyframes leak{to{opacity:.12;transform:scale(1.15)}}
+/* warna latar berubah per adegan */
+body{transition:background 1s}
+body[data-scene="hub"]{background:radial-gradient(ellipse at 80% 10%,#4a3550 0%,var(--navy) 55%,#0a1124 100%)}
+body[data-scene="reader"]{background:radial-gradient(ellipse at 50% 0%,#2b3a5e 0%,#121b34 60%,#0a1124 100%)}
+body[data-scene="quiz"]{background:radial-gradient(ellipse at 15% 85%,#1f4a5c 0%,var(--navy) 55%,#08101f 100%)}
+body[data-scene="reflect"]{background:radial-gradient(ellipse at 50% 100%,#8a5a4a 0%,#2a2a4a 45%,#0f1830 100%)}
+/* judul bergradasi + muncul perlahan */
+.title{background:linear-gradient(180deg,#fff 0%,var(--cream) 45%,var(--pink) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;
+  filter:drop-shadow(3px 3px 0 #000a) drop-shadow(0 0 22px rgba(212,165,165,.45));animation:titleIn 2.2s ease both}
+.title small{-webkit-text-fill-color:var(--pink)}
+@keyframes titleIn{from{opacity:0;letter-spacing:.3em;filter:blur(12px)}to{opacity:1}}
+.moth-big{animation:float 5s ease-in-out infinite,glow 3s ease-in-out infinite alternate}
+@keyframes glow{from{filter:drop-shadow(0 0 14px rgba(107,140,174,.6))}to{filter:drop-shadow(0 0 40px rgba(212,165,165,.9))}}
+/* polaroid dekorasi dengan keterangan tulisan tangan */
+.polaroid-deco em{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-family:var(--hand);font-style:normal;font-size:1.1rem;color:var(--ink)}
+.polaroid-deco{animation:sway 7s ease-in-out infinite alternate}
+.pd2{animation-delay:-2s}.pd3{animation-delay:-4s}
+@keyframes sway{to{margin-top:10px;filter:brightness(1.08)}}
+.stamp{position:absolute;right:6%;bottom:18%;font-family:var(--type);color:var(--orange);border:2px solid var(--orange);padding:4px 10px;transform:rotate(-8deg);opacity:.75;letter-spacing:.15em;font-size:.8rem}
+/* strip film berjalan di dasar menu */
+.filmstrip{position:fixed;left:0;right:0;bottom:0;height:46px;z-index:6;pointer-events:none;
+  background:
+   repeating-linear-gradient(90deg,transparent 0 14px,rgba(243,234,217,.8) 14px 28px) 0 6px/56px 8px repeat-x,
+   repeating-linear-gradient(90deg,transparent 0 14px,rgba(243,234,217,.8) 14px 28px) 0 32px/56px 8px repeat-x,
+   #0b1226;opacity:.85;animation:film 12s linear infinite}
+@keyframes film{to{background-position:-56px 6px,-56px 32px,0 0}}
+/* kertas jurnal: noda kopi, klip, sudut sobek */
+.paper{transform:rotate(-.35deg)}
+.paper::after{content:"";position:absolute;right:26px;top:48px;width:96px;height:96px;border-radius:50%;border:6px solid rgba(150,100,60,.12);box-shadow:inset 0 0 14px rgba(150,100,60,.12);transform:rotate(20deg);pointer-events:none}
+.paper h2{text-shadow:1px 1px 0 rgba(224,142,69,.25)}
+.paper .sub::after{content:" ✎";color:var(--blue)}
+.hl{background:linear-gradient(transparent 50%,rgba(224,142,69,.5) 50%,rgba(224,142,69,.35) 92%,transparent 92%);border-radius:2px}
+.dialog{position:relative}
+.dialog::before{content:"“";position:absolute;left:-2px;top:-14px;font-size:3rem;color:var(--blue);opacity:.5;font-family:Georgia,serif}
+.sticky{position:relative}
+.sticky::before{content:"";position:absolute;top:-9px;left:50%;width:44px;height:16px;background:rgba(224,142,69,.45);transform:translateX(-50%) rotate(3deg)}
+/* kartu chapter bergaya foto kontak film */
+.chap-card::before,.chap-card::after{content:"";position:absolute;left:8px;right:8px;height:6px;opacity:.35;background:repeating-linear-gradient(90deg,var(--navy2) 0 8px,transparent 8px 16px)}
+.chap-card::before{top:3px}.chap-card::after{bottom:3px}
+.chap-card .ph{position:relative;overflow:hidden;box-shadow:inset 0 0 40px rgba(0,0,0,.45)}
+.chap-card .ph::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 70% 30%,rgba(255,255,255,.28),transparent 45%)}
+.chap-card:hover .ph{filter:saturate(1.4) brightness(1.1)}
+/* kartu kuis: bingkai film */
+.q-card{position:relative;border-left:14px solid #0b1226;border-right:14px solid #0b1226;
+  background:linear-gradient(180deg,rgba(27,42,74,.92),rgba(16,26,51,.92))}
+.q-card::before,.q-card::after{content:"";position:absolute;top:0;bottom:0;width:14px;background:repeating-linear-gradient(180deg,transparent 0 10px,rgba(243,234,217,.75) 10px 20px);background-size:6px 30px;background-repeat:repeat-y;background-position:4px 4px}
+.q-card::before{left:-14px}.q-card::after{right:-14px}
+.opt{backdrop-filter:blur(2px)}
+.opt:hover:not(:disabled){transform:translateX(6px);border-color:var(--pink)}
+.btn{position:relative;overflow:hidden}
+.btn::after{content:"";position:absolute;top:0;left:-120%;width:60%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transition:left .6s}
+.btn:hover::after{left:130%}
+.nbtn{backdrop-filter:blur(4px)}
+@media(max-width:600px){.paper{transform:none}.paper::after{display:none}.q-card{border-left-width:8px;border-right-width:8px}.q-card::before,.q-card::after{display:none}.filmstrip{height:30px}}
+@media(max-width:600px){.paper{padding:22px 12px}.paper::before{left:22px}.paper h2,.paper .sub,.paper p,.rq,.dialog,.sticky,.example,.formula,table.mini,.ach-list{padding-left:0;margin-left:0}.paper p,.paper .box{padding-left:26px}.paper h2,.paper .sub{padding-left:26px}.paper ul,.paper ol{padding-left:48px}.formula{margin-left:26px;font-size:1rem}.sticky,.dialog,.example,.rq,.ach-list,table.mini{margin-left:26px}}
+</style>
+</head>
+<body>
+<canvas id="fx"></canvas>
+<div id="grain"></div><div id="vignette"></div><div id="leak"></div>
+<div id="cine"></div>
+<div id="rewind"><span>⏪ REWIND</span></div>
+<div id="toast"></div>
+
+<!-- SVG simbol ngengat bercahaya (motif orisinal) -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="moth" viewBox="0 0 100 100">
+      <g fill="#6b8cae" stroke="#cfe0f2" stroke-width="1.5">
+        <path d="M50 52 C30 20 6 22 8 46 C10 66 32 72 50 58Z"/>
+        <path d="M50 52 C70 20 94 22 92 46 C90 66 68 72 50 58Z"/>
+        <path d="M50 58 C36 62 24 84 36 90 C46 92 50 74 50 58Z" fill="#d4a5a5"/>
+        <path d="M50 58 C64 62 76 84 64 90 C54 92 50 74 50 58Z" fill="#d4a5a5"/>
+      </g>
+      <ellipse cx="50" cy="56" rx="3.5" ry="16" fill="#101a33"/>
+      <path d="M48 40 Q40 22 34 20 M52 40 Q60 22 66 20" stroke="#cfe0f2" fill="none" stroke-width="1.5"/>
+      <circle cx="30" cy="42" r="4" fill="#f3ead9" opacity=".8"/><circle cx="70" cy="42" r="4" fill="#f3ead9" opacity=".8"/>
+    </symbol>
+  </defs>
+</svg>
+
+<!-- ============ NAVBAR ============ -->
+<div id="topbar" class="hidden">
+  <button class="nbtn" data-go="menu">☰ Menu</button>
+  <button class="nbtn" data-go="goals">Tujuan</button>
+  <button class="nbtn" data-go="hub">Chapter</button>
+  <button class="nbtn" data-go="quiz">Misi</button>
+  <button class="nbtn" data-go="reflect">Refleksi</button>
+  <button class="nbtn" id="btnJournal">📓 Rumus</button>
+  <button class="nbtn" id="btnAch">🏅</button>
+  <span class="spacer"></span>
+  <button class="nbtn" id="btnRewind">⏪ Rewind</button>
+  <button class="nbtn" id="btnMusic">♪ Musik: OFF</button>
+  <span class="exp-pill" id="expPill">EXP 0</span>
+</div>
+
+<!-- ============ MENU UTAMA ============ -->
+<section id="menu" class="screen active">
+  <div class="polaroid-deco pd1"><i></i><em>lake, 6:12 am</em></div><div class="polaroid-deco pd2"><i></i><em>rain on glass</em></div><div class="polaroid-deco pd3"><i></i><em>what if?</em></div>
+  <div class="stamp">OCT 11 · 23:47</div>
+  <svg class="moth-big"><use href="#moth"/></svg>
+  <h1 class="title">THE MOMENT BETWEEN<small>A GAME OF PROBABILITY</small></h1>
+  <p class="tag">Every possibility leads to a different outcome.</p>
+  <div class="menu-btns">
+    <button class="btn" id="btnStart">START JOURNEY</button>
+    <button class="btn alt" id="btnHow">HOW TO PLAY</button>
+  </div>
+  <div class="menu-prog">
+    <div class="type"><span>PROGRESS</span><span id="menuPct">0%</span></div>
+    <div class="pbar"><i id="menuBar"></i></div>
+    <button class="btn alt" id="btnReset" style="margin-top:18px;font-size:.7rem;padding:6px 12px">RESET DATA</button>
+  </div>
+  <div class="filmstrip"></div>
+</section>
+
+<!-- ============ PROLOG ============ -->
+<section id="prolog" class="screen">
+  <div class="paper"><div class="tape"></div>
+    <h2>Prolog — Jurnal di Bawah Loker</h2>
+    <div class="sub">Lakeside Academy, 23.47</div>
+    <p>Hujan belum berhenti sejak sore. Di ruang fotografi yang sudah kosong, kamu menemukan sebuah jurnal kulit usang terselip di bawah loker tua. Di sampulnya tertulis dengan tinta biru pudar: <span class="hl">"Milik Mira Valen. Jangan dibuka kalau belum siap melihat kemungkinan."</span></p>
+    <p>Di dalamnya ada foto-foto polaroid, catatan tangan, dan halaman-halaman yang terkunci. Di halaman pertama, Mira menulis:</p>
+    <div class="dialog"><b>Mira:</b> "Aku selalu bertanya-tanya: kalau hari itu aku mengambil jalan lain, apa yang akan terjadi? Ternyata ada cara untuk menghitungnya. Namanya <i>peluang</i>. Kalau kamu bisa menyelesaikan misi-misiku, kamu akan membuka semua halaman."</div>
+    <div class="sticky">Empat chapter. Satu tantangan. Beberapa jam sebelum fajar. Ayo mulai. 🌙</div>
+    <div class="pager"><button class="btn alt" data-go="menu">← MENU</button><button class="btn" data-go="goals">BUKA JURNAL →</button></div>
+  </div>
+</section>
+
+<!-- ============ TUJUAN ============ -->
+<section id="goals" class="screen">
+  <div class="paper"><div class="tape"></div>
+    <h2>Halaman 1 — Yang Ingin Kupahami</h2>
+    <div class="sub">tujuan pembelajaran</div>
+    <p>Setelah menyelesaikan permainan ini, kamu diharapkan mampu:</p>
+    <ol>
+      <li>Mengidentifikasi <span class="hl">ruang sampel</span> dari suatu percobaan.</li>
+      <li>Menentukan <span class="hl">titik sampel</span> dari suatu percobaan.</li>
+      <li>Menghitung <span class="hl">nilai peluang</span> suatu kejadian.</li>
+      <li>Menghitung <span class="hl">frekuensi harapan</span> suatu kejadian dalam sejumlah percobaan.</li>
+      <li>Menerapkan konsep peluang untuk menyelesaikan masalah kontekstual sehari-hari.</li>
+    </ol>
+    <div class="sticky pink">Catatan Mira: "Kemungkinan itu bukan ramalan. Ia cara untuk berpikir lebih jernih."</div>
+    <div class="pager"><button class="btn alt" data-go="prolog">← PROLOG</button><button class="btn" data-go="hub">MULAI CHAPTER →</button></div>
+  </div>
+</section>
+
+<!-- ============ HUB CHAPTER ============ -->
+<section id="hub" class="screen">
+  <h2 class="type" style="text-align:center">PILIH HALAMAN JURNAL</h2>
+  <p class="hand" style="text-align:center;font-size:1.5rem;color:var(--pink)">Baca berurutan agar ceritanya utuh.</p>
+  <div class="hub" id="hubCards"></div>
+  <div style="text-align:center;margin-top:50px"><button class="btn" data-go="quiz">THE MOTH CHALLENGE →</button></div>
+</section>
+
+<!-- ============ PEMBACA CHAPTER ============ -->
+<section id="reader" class="screen">
+  <div class="paper" id="readerPaper"></div>
+</section>
+
+<!-- ============ KUIS ============ -->
+<section id="quiz" class="screen">
+  <div id="quizIntro">
+    <div class="paper"><div class="tape"></div>
+      <h2>The Moth Challenge</h2>
+      <div class="sub">12 episode · 5 pilihan · 100 EXP per jawaban benar</div>
+      <p>Setiap soal adalah satu "episode" dari malam panjang Mira. Pilih satu jawaban, lalu tekan <b>KUNCI JAWABAN</b>. Setelah dikunci, jawaban tidak bisa diubah.</p>
+      <p>Benar → timeline terjaga. Salah → waktu diputar mundur dan kamu mendapat pembahasannya.</p>
+      <div class="pager"><button class="btn alt" data-go="hub">← CHAPTER</button><button class="btn" id="btnBeginQuiz">MULAI MISI</button></div>
+    </div>
+  </div>
+  <div id="quizPlay" style="display:none">
+    <div class="q-head"><span id="qNum">EPISODE 1/12</span><span id="qScore">EXP 0</span></div>
+    <div class="pbar"><i id="qBar"></i></div>
+    <div class="q-card">
+      <div class="q-ep"><span id="qEp"></span> <span class="diff" id="qDiff"></span></div>
+      <div class="q-text" id="qText"></div>
+      <div id="qOpts"></div>
+      <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn" id="btnLock" disabled>KUNCI JAWABAN</button>
+        <button class="btn alt" id="btnNext" style="display:none">NEXT QUESTION →</button>
+      </div>
+      <div class="feedback" id="qFb"></div>
+    </div>
+  </div>
+  <div id="quizEnd" style="display:none">
+    <div class="paper"><div class="tape"></div>
+      <h2>Fajar Hampir Tiba</h2><div class="sub">hasil misimu</div>
+      <div class="result-grid" style="padding-left:36px">
+        <div class="stat"><b id="rScore">0</b>Total EXP</div>
+        <div class="stat"><b id="rRight">0</b>Benar</div>
+        <div class="stat"><b id="rWrong">0</b>Salah</div>
+        <div class="stat"><b id="rPct">0%</b>Keberhasilan</div>
+      </div>
+      <p id="rMsg"></p>
+      <div class="pager"><button class="btn alt" id="btnRetry">ULANGI MISI</button><button class="btn" data-go="reflect">LANJUT KE REFLEKSI →</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ REFLEKSI ============ -->
+<section id="reflect" class="screen">
+  <div class="paper"><div class="tape"></div>
+    <h2>Before the Ending</h2><div class="sub">halaman terakhir jurnal</div>
+    <p>Tulis dengan jujur. Tidak ada jawaban salah di halaman ini.</p>
+    <div id="rqList"></div>
+    <div class="pager"><button class="btn alt" data-go="menu">BACK TO MAIN MENU</button><button class="btn" id="btnSaveRef">SAVE MY REFLECTION</button></div>
+    <div class="ending" id="ending">
+      <svg style="width:90px;height:90px;filter:drop-shadow(0 0 14px #6b8cae)"><use href="#moth"/></svg>
+      <p class="hand" style="font-size:1.6rem;color:var(--navy2);padding:0">Matahari mulai naik di atas danau. Jurnal Mira tertutup pelan.</p>
+      <blockquote style="color:var(--orange)">“Maybe we cannot control every possibility, but we can learn to understand the chances.”</blockquote>
+      <p style="padding:0">Terima kasih sudah menemaniku malam ini. Sampai jumpa di kemungkinan berikutnya. — Mira</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ MODAL: HOW TO PLAY ============ -->
+<div class="modal" id="mHow"><div class="paper"><button class="close-x" data-close>✕</button>
+  <h2>How to Play</h2><div class="sub">cara bermain</div>
+  <ol>
+    <li>Tekan <b>START JOURNEY</b>, baca prolog dan tujuan belajar.</li>
+    <li>Baca keempat chapter. Setiap chapter ditandai selesai saat kamu menekan tombol selesai di halaman terakhirnya.</li>
+    <li>Kerjakan 12 soal di Moth Challenge. Benar = 100 EXP.</li>
+    <li>Tulis refleksi di akhir permainan.</li>
+    <li>Buka <b>📓 Rumus</b> kapan saja. Gunakan <b>⏪ Rewind</b> untuk kembali ke layar sebelumnya.</li>
+  </ol></div></div>
+
+<!-- ============ MODAL: JURNAL RUMUS ============ -->
+<div class="modal" id="mJournal"><div class="paper"><button class="close-x" data-close>✕</button>
+  <h2>Catatan Rumus Mira</h2><div class="sub">buka kapan saja</div>
+  <p><b>Ruang sampel (S)</b>: himpunan semua hasil yang mungkin dari suatu percobaan. <b>Titik sampel</b>: satu anggota dari S. <b>Kejadian (A)</b>: himpunan bagian dari S.</p>
+  <span class="formula">P(A) = n(A) / n(S)</span>
+  <p>0 ≤ P(A) ≤ 1 · Mustahil: P = 0 · Pasti: P = 1 · P(Aᶜ) = 1 − P(A)</p>
+  <span class="formula">P(A∪B) = P(A) + P(B) − P(A∩B)</span>
+  <span class="formula">Fh(A) = P(A) × n</span>
+  <p>Banyak titik sampel: 1 koin = 2 · 2 koin = 4 · 3 koin = 8 · 1 dadu = 6 · 2 dadu = 36 · 1 set kartu bridge = 52.</p>
+</div></div>
+
+<!-- ============ MODAL: ACHIEVEMENT ============ -->
+<div class="modal" id="mAch"><div class="paper"><button class="close-x" data-close>✕</button>
+  <h2>Pencapaian</h2><div class="sub">lencana yang kamu kumpulkan</div><div class="ach-list" id="achList"></div></div></div>
+
+<script>
+/* =====================================================
+   A. DATA: CHAPTER  (edit isi materi di sini)
+   ===================================================== */
+const CHAPTERS = [
+ { id:1, code:"01", title:"THE SPACE OF POSSIBILITIES", sub:"Ruang Sampel", icon:"S",
+   color:"linear-gradient(135deg,#6b8cae,#1b2a4a)",
+   pages:[
+   `<h2>Chapter 01 — The Space of Possibilities</h2><div class="sub">Ruang Sampel</div>
+    <div class="dialog"><b>Mira:</b> "Sebelum aku memotret, aku selalu bertanya: apa saja yang bisa muncul di dalam bingkai ini? Daftar semua kemungkinan itulah yang disebut ruang sampel."</div>
+    <p><span class="hl">Percobaan</span> adalah kegiatan yang hasilnya tidak bisa dipastikan sebelumnya, misalnya melempar koin atau dadu.</p>
+    <p><span class="hl">Ruang sampel</span> (dilambangkan <b>S</b>) adalah himpunan semua hasil yang mungkin dari suatu percobaan. Banyak anggotanya ditulis <b>n(S)</b>.</p>
+    <div class="sticky">Cara menentukan S: (1) tentukan percobaannya, (2) catat semua hasil yang mungkin, (3) pastikan tidak ada yang terlewat atau terulang.</div>`,
+   `<div class="sub" style="margin-top:0">Contoh percobaan sederhana</div>
+    <table class="mini"><tr><th>Percobaan</th><th>Ruang sampel S</th><th>n(S)</th></tr>
+    <tr><td>1 koin (A = Angka, G = Gambar)</td><td>{A, G}</td><td>2</td></tr>
+    <tr><td>1 dadu</td><td>{1, 2, 3, 4, 5, 6}</td><td>6</td></tr>
+    <tr><td>2 koin</td><td>{AA, AG, GA, GG}</td><td>4</td></tr></table>
+    <div class="example"><h4>Contoh Soal</h4>
+      <p style="padding:0">Sebuah kotak berisi 3 bola: merah (M), biru (B), hijau (H). Satu bola diambil lalu dikembalikan, kemudian bola kedua diambil. Tentukan n(S).</p>
+      <div class="step"><b>Langkah 1.</b> Pengambilan pertama punya 3 kemungkinan.</div>
+      <div class="step"><b>Langkah 2.</b> Karena dikembalikan, pengambilan kedua juga punya 3 kemungkinan.</div>
+      <div class="step"><b>Langkah 3.</b> n(S) = 3 × 3 = <b>9</b>, yaitu {MM, MB, MH, BM, BB, BH, HM, HB, HH}.</div></div>`
+   ]},
+ { id:2, code:"02", title:"EVERY OUTCOME MATTERS", sub:"Titik Sampel", icon:"•",
+   color:"linear-gradient(160deg,#d4a5a5,#1b2a4a)",
+   pages:[
+   `<h2>Chapter 02 — Every Outcome Matters</h2><div class="sub">Titik Sampel</div>
+    <div class="dialog"><b>Mira:</b> "Satu foto adalah satu momen. Dalam peluang, satu momen itu disebut titik sampel."</div>
+    <p><span class="hl">Titik sampel</span> adalah setiap anggota dari ruang sampel, yaitu satu hasil tunggal yang mungkin muncul.</p>
+    <p><b>Perbedaan:</b> ruang sampel adalah <i>himpunan</i> semua hasil, sedangkan titik sampel adalah <i>satu anggota</i> himpunan itu. Contoh: S = {1,2,3,4,5,6}; titik sampelnya adalah 1, 2, 3, 4, 5, atau 6.</p>
+    <p><b>Menghitung banyak titik sampel</b> dapat memakai aturan perkalian: jika tahap pertama punya p hasil dan tahap kedua punya q hasil, totalnya p × q.</p>
+    <span class="formula">n(S) = p × q × r × …</span>`,
+   `<div class="sub" style="margin-top:0">Dua dadu</div>
+    <p>Pelemparan dua dadu menghasilkan pasangan (d₁, d₂). Banyak titik sampel = 6 × 6 = <b>36</b>.</p>
+    <div class="example"><h4>Contoh Soal</h4>
+      <p style="padding:0">Dua dadu dilempar bersamaan. Berapa banyak titik sampel pada kejadian jumlah mata dadu = 5?</p>
+      <div class="step"><b>Langkah 1.</b> Cari pasangan (d₁, d₂) dengan d₁ + d₂ = 5.</div>
+      <div class="step"><b>Langkah 2.</b> Pasangannya: (1,4), (2,3), (3,2), (4,1).</div>
+      <div class="step"><b>Langkah 3.</b> Banyak titik sampel kejadian ini = <b>4</b>.</div></div>
+    <div class="sticky pink">Hati-hati: (1,4) dan (4,1) adalah dua titik sampel yang berbeda!</div>`
+   ]},
+ { id:3, code:"03", title:"THE CHANCE OF HAPPENING", sub:"Nilai Peluang", icon:"P",
+   color:"linear-gradient(200deg,#e08e45,#1b2a4a)",
+   pages:[
+   `<h2>Chapter 03 — The Chance of Happening</h2><div class="sub">Nilai Peluang</div>
+    <div class="dialog"><b>Mira:</b> "Dari semua kemungkinan di bingkai, berapa yang benar-benar kuinginkan? Perbandingan itulah peluang."</div>
+    <p><span class="hl">Peluang kejadian A</span> adalah perbandingan banyak hasil yang memenuhi A dengan banyak seluruh hasil yang mungkin.</p>
+    <span class="formula">P(A) = n(A) / n(S)</span>
+    <p><b>Keterangan:</b> P(A) = peluang kejadian A; n(A) = banyak titik sampel dalam kejadian A; n(S) = banyak titik sampel dalam ruang sampel.</p>
+    <ul><li>Nilai peluang selalu antara 0 dan 1: 0 ≤ P(A) ≤ 1.</li>
+        <li><b>Kejadian mustahil</b>: n(A) = 0, sehingga P(A) = 0.</li>
+        <li><b>Kejadian pasti</b>: n(A) = n(S), sehingga P(A) = 1.</li>
+        <li>Komplemen: P(Aᶜ) = 1 − P(A).</li>
+        <li>Gabungan: P(A∪B) = P(A) + P(B) − P(A∩B).</li></ul>`,
+   `<div class="example"><h4>Contoh 1 — Dadu</h4>
+      <p style="padding:0">Peluang muncul mata dadu kurang dari 3?</p>
+      <div class="step">A = {1, 2} sehingga n(A) = 2; n(S) = 6.</div>
+      <div class="step">P(A) = 2/6 = <b>1/3</b>.</div></div>
+    <div class="example"><h4>Contoh 2 — Kartu</h4>
+      <p style="padding:0">Satu kartu diambil dari 52 kartu bridge. Peluang terambil kartu King?</p>
+      <div class="step">Ada 4 King sehingga n(A) = 4; n(S) = 52.</div>
+      <div class="step">P(A) = 4/52 = <b>1/13</b>.</div></div>
+    <div class="example"><h4>Contoh 3 — Koin</h4>
+      <p style="padding:0">Tiga koin dilempar. Peluang muncul tepat 1 Gambar?</p>
+      <div class="step">n(S) = 2×2×2 = 8. A = {GAA, AGA, AAG} sehingga n(A) = 3.</div>
+      <div class="step">P(A) = <b>3/8</b>.</div></div>
+    <div class="example"><h4>Contoh 4 — Sehari-hari</h4>
+      <p style="padding:0">Dalam satu kelas, 18 dari 30 siswa membawa payung. Satu siswa dipilih acak. Peluang ia membawa payung?</p>
+      <div class="step">P = 18/30 = <b>3/5</b> = 0,6.</div></div>`
+   ]},
+ { id:4, code:"04", title:"THE EXPECTED FUTURE", sub:"Frekuensi Harapan", icon:"F",
+   color:"linear-gradient(120deg,#6b8cae,#d4a5a5)",
+   pages:[
+   `<h2>Chapter 04 — The Expected Future</h2><div class="sub">Frekuensi Harapan</div>
+    <div class="dialog"><b>Mira:</b> "Kalau aku memotret 100 kali, kira-kira berapa foto yang bagus? Aku tidak bisa memastikan, tapi aku bisa memperkirakan."</div>
+    <p><span class="hl">Frekuensi harapan</span> adalah perkiraan banyaknya kejadian A muncul jika percobaan dilakukan sebanyak n kali.</p>
+    <span class="formula">Fh(A) = P(A) × n</span>
+    <p><b>Keterangan:</b> Fh(A) = frekuensi harapan kejadian A; P(A) = peluang kejadian A; n = banyak percobaan.</p>
+    <div class="sticky">Penting: frekuensi harapan adalah perkiraan matematis, bukan jaminan hasil sebenarnya. Koin dilempar 100 kali bisa saja muncul Angka 47 atau 54 kali.</div>`,
+   `<div class="example"><h4>Contoh Soal</h4>
+      <p style="padding:0">Sebuah dadu dilempar 90 kali. Berapa frekuensi harapan muncul mata dadu bilangan prima?</p>
+      <div class="step"><b>Langkah 1.</b> A = {2, 3, 5} sehingga n(A) = 3, n(S) = 6.</div>
+      <div class="step"><b>Langkah 2.</b> P(A) = 3/6 = 1/2.</div>
+      <div class="step"><b>Langkah 3.</b> Fh(A) = 1/2 × 90 = <b>45 kali</b>.</div></div>
+    <div class="example"><h4>Contoh Kontekstual</h4>
+      <p style="padding:0">Peluang sebuah lampu rusak adalah 0,02. Dari 1.500 lampu, berapa lampu diperkirakan rusak?</p>
+      <div class="step">Fh = 0,02 × 1.500 = <b>30 lampu</b>.</div></div>`
+   ]}
+];
+
+/* =====================================================
+   B. DATA: SOAL (12 soal, 5 opsi A-E, index jawaban 0-4)
+   ===================================================== */
+const QUESTIONS = [
+ {lv:"Mudah", topic:"Titik sampel", q:"Sebuah koin dan sebuah dadu dilempar bersamaan. Banyak titik sampel pada percobaan tersebut adalah …",
+  o:["8","10","12","18","36"], a:2,
+  ex:["Koin punya 2 hasil, dadu punya 6 hasil.","Aturan perkalian: n(S) = 2 × 6 = 12.","Jawaban: C (12)."]},
+ {lv:"Mudah", topic:"Frekuensi harapan", q:"Sebuah koin dilempar sebanyak 80 kali. Frekuensi harapan muncul sisi Angka adalah …",
+  o:["20","30","40","60","80"], a:2,
+  ex:["P(Angka) = 1/2.","Fh = P(A) × n = 1/2 × 80 = 40.","Jawaban: C (40)."]},
+ {lv:"Mudah", topic:"Nilai peluang", q:"Sebuah dadu dilempar satu kali. Peluang muncul mata dadu bilangan prima adalah …",
+  o:["1/6","1/3","1/2","2/3","5/6"], a:2,
+  ex:["Bilangan prima pada dadu: 2, 3, 5, sehingga n(A) = 3.","n(S) = 6.","P(A) = 3/6 = 1/2. Jawaban: C."]},
+ {lv:"Sedang", topic:"Titik sampel", q:"Tiga koin dilempar bersamaan satu kali. Banyak titik sampel pada kejadian muncul tepat dua sisi Angka adalah …",
+  o:["1","2","3","4","6"], a:2,
+  ex:["Daftar kemungkinan tepat dua Angka: AAG, AGA, GAA.","Banyaknya ada 3.","Jawaban: C (3)."]},
+ {lv:"Sedang", topic:"Nilai peluang", q:"Sebuah kotak berisi 5 bola merah, 3 bola biru, dan 4 bola hijau. Satu bola diambil secara acak. Peluang terambil bola yang bukan biru adalah …",
+  o:["1/4","1/3","5/12","2/3","3/4"], a:4,
+  ex:["Total bola n(S) = 5 + 3 + 4 = 12.","Bola bukan biru = 5 + 4 = 9 (atau 12 − 3).","P = 9/12 = 3/4. Jawaban: E."]},
+ {lv:"Sedang", topic:"Nilai peluang", q:"Dua dadu dilempar bersamaan. Peluang jumlah kedua mata dadu sama dengan 9 adalah …",
+  o:["1/12","1/9","1/6","5/36","1/4"], a:1,
+  ex:["n(S) = 6 × 6 = 36.","Pasangan berjumlah 9: (3,6), (4,5), (5,4), (6,3), sehingga n(A) = 4.","P = 4/36 = 1/9. Jawaban: B."]},
+ {lv:"Sedang", topic:"Frekuensi harapan", q:"Dua dadu dilempar bersamaan sebanyak 180 kali. Frekuensi harapan muncul jumlah mata dadu kurang dari 5 adalah …",
+  o:["15","20","30","45","60"], a:2,
+  ex:["Jumlah kurang dari 5: jumlah 2 → (1,1); jumlah 3 → (1,2),(2,1); jumlah 4 → (1,3),(2,2),(3,1). Total n(A) = 6.","P(A) = 6/36 = 1/6.","Fh = 1/6 × 180 = 30. Jawaban: C."]},
+ {lv:"Sedang", topic:"Gabungan / sehari-hari", q:"Dari 36 siswa, 20 siswa menyukai basket, 15 siswa menyukai voli, dan 6 siswa menyukai keduanya. Jika satu siswa dipilih acak, peluang terpilih siswa yang menyukai basket atau voli adalah …",
+  o:["7/12","25/36","29/36","31/36","35/36"], a:2,
+  ex:["n(B∪V) = n(B) + n(V) − n(B∩V) = 20 + 15 − 6 = 29.","n(S) = 36.","P = 29/36. Jawaban: C. (Bila tidak dikurangi 6, kamu keliru memperoleh 35/36.)"]},
+ {lv:"Sulit", topic:"Ruang sampel", q:"Dua dadu dilempar bersamaan. Banyak titik sampel pada kejadian jumlah mata dadu paling sedikit 8 adalah …",
+  o:["10","12","13","15","21"], a:3,
+  ex:["Jumlah 8: 5 cara; jumlah 9: 4 cara; jumlah 10: 3 cara; jumlah 11: 2 cara; jumlah 12: 1 cara.","Total: 5 + 4 + 3 + 2 + 1 = 15.","Jawaban: D (15)."]},
+ {lv:"Sulit", topic:"Nilai peluang", q:"Dari satu set kartu bridge (52 kartu) diambil satu kartu secara acak. Peluang terambil kartu merah atau kartu As adalah …",
+  o:["1/2","15/26","7/13","9/13","4/13"], a:2,
+  ex:["Kartu merah = 26, kartu As = 4, As merah = 2 (kejadian beririsan).","n(A∪B) = 26 + 4 − 2 = 28.","P = 28/52 = 7/13. Jawaban: C."]},
+ {lv:"Sulit", topic:"Frekuensi harapan", q:"Sebuah kotak berisi 5 bola merah, 3 bola biru, dan 2 bola hijau. Sebuah bola diambil, dicatat warnanya, lalu dikembalikan. Jika kegiatan ini dilakukan 200 kali, frekuensi harapan terambil bola yang bukan hijau adalah …",
+  o:["40","80","120","160","180"], a:3,
+  ex:["n(S) = 5 + 3 + 2 = 10. Bola bukan hijau = 8.","P = 8/10 = 4/5.","Fh = 4/5 × 200 = 160. Jawaban: D."]},
+ {lv:"Sulit", topic:"Gabungan / sehari-hari", q:"Dua dadu dilempar bersamaan sebanyak 360 kali. Frekuensi harapan muncul jumlah mata dadu kelipatan 3 adalah …",
+  o:["60","90","100","120","180"], a:3,
+  ex:["Jumlah kelipatan 3: jumlah 3 → 2 cara; jumlah 6 → 5 cara; jumlah 9 → 4 cara; jumlah 12 → 1 cara. Total n(A) = 12.","P(A) = 12/36 = 1/3.","Fh = 1/3 × 360 = 120. Jawaban: D."]}
+];
+
+/* Soal 1-12 sudah berurutan mudah → sulit (kira-kira). Distribusi topik:
+   ruang/titik sampel 3 (no.1,4,8), nilai peluang 4 (3,5,6,9), frekuensi harapan 3 (2,7,11), gabungan 2 (no.8 gabungan,12). */
+
+const REFLECTIONS = [
+ "Apakah saya sudah memahami perbedaan ruang sampel dan titik sampel?",
+ "Apakah saya mampu menghitung nilai peluang suatu kejadian?",
+ "Apakah saya sudah memahami cara menghitung frekuensi harapan?",
+ "Bagian materi mana yang masih terasa sulit?",
+ "Seberapa percaya diri saya dalam menyelesaikan soal peluang?"
+];
+
+const ACHIEVEMENTS = [
+ {id:"first",  name:"First Frame",       desc:"Selesaikan Chapter 01"},
+ {id:"reader", name:"Journal Keeper",    desc:"Selesaikan keempat chapter"},
+ {id:"streak", name:"Steady Timeline",   desc:"3 jawaban benar berturut-turut"},
+ {id:"master", name:"Probability Master",desc:"Skor misi minimal 80%"},
+ {id:"perfect",name:"Perfect Exposure",  desc:"Semua 12 soal benar"},
+ {id:"reflect",name:"Honest Reflection", desc:"Simpan refleksi"}
+];
+
+/* =====================================================
+   C. STATE & PENYIMPANAN (localStorage)
+   ===================================================== */
+const KEY = "momentBetween_v1";
+const DEFAULT = {exp:0, chaptersDone:[], qIndex:0, answers:[], quizDone:false, ach:[], reflect:{scale:{}, text:{}}, reflectSaved:false};
+let S = load();
+function load(){ try{ const r = localStorage.getItem(KEY); if(r) return Object.assign({}, DEFAULT, JSON.parse(r)); }catch(e){} return JSON.parse(JSON.stringify(DEFAULT)); }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+
+/* =====================================================
+   D. NAVIGASI LAYAR + HISTORY (untuk REWIND)
+   ===================================================== */
+let history_ = [];
+let current = "menu";
+function go(id, opts={}){
+  if(id === current && !opts.force) return;
+  const cine = $("#cine"); cine.classList.add("on");
+  setTimeout(()=>{
+    if(!opts.noPush) history_.push(current);
+    $$(".screen").forEach(s=>s.classList.remove("active"));
+    $("#"+id).classList.add("active");
+    current = id;
+    document.body.dataset.scene = id;
+    $("#topbar").classList.toggle("hidden", id==="menu");
+    $$(".nbtn[data-go]").forEach(b=>b.classList.toggle("on", b.dataset.go===id));
+    if(id==="menu") refreshMenu();
+    if(id==="hub") buildHub();
+    if(id==="quiz") quizEnter();
+    if(id==="reflect") buildReflect();
+    window.scrollTo(0,0);
+    cine.classList.remove("on");
+    updateUI();
+  }, 380);
+}
+function rewind(){
+  const fx = $("#rewind"); fx.classList.remove("go"); void fx.offsetWidth; fx.classList.add("go");
+  const prev = history_.pop();
+  if(prev){ setTimeout(()=>go(prev,{noPush:true}), 350); }
+  else toast("Belum ada momen untuk diputar mundur.");
+}
+document.addEventListener("click", e=>{
+  const g = e.target.closest("[data-go]"); if(g){ go(g.dataset.go); return; }
+  const c = e.target.closest("[data-close]"); if(c){ c.closest(".modal").classList.remove("show"); }
+  if(e.target.classList.contains("modal")) e.target.classList.remove("show");
+});
+
+/* =====================================================
+   E. PROGRESS, EXP, ACHIEVEMENT, TOAST
+   ===================================================== */
+function progressPct(){
+  const ch = S.chaptersDone.length/4*40;
+  const qz = (S.answers.length/12)*40;
+  const rf = S.reflectSaved ? 20 : 0;
+  return Math.round(ch+qz+rf);
+}
+function updateUI(){
+  $("#expPill").textContent = "EXP " + S.exp;
+  const p = progressPct();
+  $("#menuPct").textContent = p+"%"; $("#menuBar").style.width = p+"%";
+}
+function refreshMenu(){
+  updateUI();
+  $("#btnStart").textContent = (S.chaptersDone.length||S.answers.length) ? "CONTINUE JOURNEY" : "START JOURNEY";
+}
+function toast(msg){
+  const t = document.createElement("div"); t.className="toast"; t.textContent=msg;
+  $("#toast").appendChild(t); setTimeout(()=>t.remove(), 3500);
+}
+function giveAch(id){
+  if(S.ach.includes(id)) return;
+  S.ach.push(id); save();
+  const a = ACHIEVEMENTS.find(x=>x.id===id); toast("🏅 Pencapaian: "+a.name);
+}
+function buildAch(){
+  $("#achList").innerHTML = ACHIEVEMENTS.map(a=>`<div class="ach ${S.ach.includes(a.id)?'got':''}"><b>${a.name}</b><br><small>${a.desc}</small></div>`).join("");
+}
+
+/* =====================================================
+   F. HUB & PEMBACA CHAPTER
+   ===================================================== */
+function buildHub(){
+  $("#hubCards").innerHTML = CHAPTERS.map(c=>`
+    <button class="chap-card ${S.chaptersDone.includes(c.id)?'done':''}" data-chap="${c.id}">
+      <span class="done-stamp">SELESAI</span>
+      <div class="ph" style="background:${c.color}">${c.icon}</div>
+      <h3>CHAPTER ${c.code}<br>${c.title}</h3><p>${c.sub}</p>
+    </button>`).join("");
+  $$("[data-chap]").forEach(b=>b.onclick=()=>openChapter(+b.dataset.chap,0));
+}
+function openChapter(id, page){
+  const c = CHAPTERS.find(x=>x.id===id);
+  const last = page === c.pages.length-1;
+  const prevBtn = page>0 ? `<button class="btn alt" id="rdPrev">← SEBELUMNYA</button>` : `<button class="btn alt" data-go="hub">← DAFTAR CHAPTER</button>`;
+  const nextBtn = last ? `<button class="btn" id="rdDone">${id<4?'SELESAI · CHAPTER BERIKUTNYA →':'SELESAI · MULAI MISI →'}</button>` : `<button class="btn" id="rdNext">LANJUT →</button>`;
+  $("#readerPaper").innerHTML = `<div class="tape"></div>${c.pages[page]}
+    <p class="type" style="font-size:.8rem;color:#6b8cae">halaman ${page+1}/${c.pages.length}</p>
+    <div class="pager">${prevBtn}${nextBtn}</div>`;
+  if(current!=="reader") go("reader"); else window.scrollTo(0,0);
+  setTimeout(()=>{
+    const p=$("#rdPrev"); if(p) p.onclick=()=>openChapter(id,page-1);
+    const n=$("#rdNext"); if(n) n.onclick=()=>openChapter(id,page+1);
+    const d=$("#rdDone"); if(d) d.onclick=()=>{
+      if(!S.chaptersDone.includes(id)){ S.chaptersDone.push(id); S.exp+=50; toast("+50 EXP · Chapter "+c.code+" selesai"); }
+      if(id===1) giveAch("first");
+      if(S.chaptersDone.length===4) giveAch("reader");
+      save(); updateUI();
+      if(id<4) openChapter(id+1,0); else go("quiz");
+    };
+  }, 450);
+}
+
+/* =====================================================
+   G. KUIS
+   ===================================================== */
+let selected = -1, locked = false;
+function quizEnter(){
+  $("#quizIntro").style.display = "none"; $("#quizPlay").style.display="none"; $("#quizEnd").style.display="none";
+  if(S.quizDone){ showQuizEnd(); }
+  else if(S.answers.length>0){ $("#quizPlay").style.display="block"; renderQ(); }
+  else { $("#quizIntro").style.display="block"; }
+}
+$("#btnBeginQuiz").onclick = ()=>{ $("#quizIntro").style.display="none"; $("#quizPlay").style.display="block"; renderQ(); };
+function renderQ(){
+  const i = S.answers.length; const Q = QUESTIONS[i];
+  selected=-1; locked=false;
+  $("#qNum").textContent = `EPISODE ${i+1}/12`; $("#qScore").textContent = "EXP "+S.exp;
+  $("#qBar").style.width = (i/12*100)+"%";
+  $("#qEp").textContent = "Episode "+(i+1)+" · "+Q.topic; $("#qDiff").textContent = Q.lv;
+  $("#qText").textContent = Q.q;
+  $("#qOpts").innerHTML = Q.o.map((t,k)=>`<button class="opt" data-k="${k}"><b>${"ABCDE"[k]}</b><span>${t}</span></button>`).join("");
+  $$(".opt").forEach(b=>b.onclick=()=>{ if(locked) return; selected=+b.dataset.k; $$(".opt").forEach(x=>x.classList.remove("sel")); b.classList.add("sel"); $("#btnLock").disabled=false; });
+  $("#btnLock").disabled=true; $("#btnLock").style.display="inline-block";
+  $("#btnNext").style.display="none";
+  const fb=$("#qFb"); fb.className="feedback"; fb.innerHTML="";
+}
+$("#btnLock").onclick = ()=>{
+  if(selected<0||locked) return; locked=true;
+  const i=S.answers.length, Q=QUESTIONS[i], ok = selected===Q.a;
+  S.answers.push({sel:selected, ok}); if(ok) S.exp+=100;
+  $$(".opt").forEach((b,k)=>{ b.disabled=true; if(k===Q.a) b.classList.add("right"); else if(k===selected) b.classList.add("wrong"); });
+  const steps = Q.ex.map(s=>`<div class="exp-line">• ${s}</div>`).join("");
+  const fb=$("#qFb");
+  if(ok){ fb.className="feedback ok"; fb.innerHTML=`<h3>✦ Timeline preserved! +100 EXP</h3>${steps}`; mothBurst(); }
+  else { fb.className="feedback no"; fb.innerHTML=`<h3>⏪ Waktu diputar mundur…</h3><div class="exp-line">Jawaban benar: <b>${"ABCDE"[Q.a]}</b>. Begini cara mendapatkannya:</div>${steps}`;
+         const r=$("#rewind"); r.classList.remove("go"); void r.offsetWidth; r.classList.add("go"); }
+  // achievement streak
+  const a=S.answers; if(a.length>=3 && a.slice(-3).every(x=>x.ok)) giveAch("streak");
+  save(); updateUI(); $("#qScore").textContent="EXP "+S.exp;
+  $("#btnLock").style.display="none";
+  const nb=$("#btnNext"); nb.style.display="inline-block"; nb.textContent = a.length<12 ? "NEXT QUESTION →" : "LIHAT HASIL →";
+  $("#qBar").style.width = (a.length/12*100)+"%";
+};
+$("#btnNext").onclick = ()=>{
+  if(S.answers.length<12) renderQ();
+  else { S.quizDone=true; save(); showQuizEnd(); }
+};
+function showQuizEnd(){
+  $("#quizIntro").style.display="none"; $("#quizPlay").style.display="none"; $("#quizEnd").style.display="block";
+  const right = S.answers.filter(x=>x.ok).length, wrong = 12-right, pct = Math.round(right/12*100);
+  $("#rScore").textContent = right*100; $("#rRight").textContent=right; $("#rWrong").textContent=wrong; $("#rPct").textContent=pct+"%";
+  $("#rMsg").textContent = pct>=80 ? "Luar biasa! Kamu memahami peluang dengan sangat baik. Jurnal Mira terbuka sepenuhnya." :
+                           pct>=60 ? "Bagus. Beberapa halaman masih samar; coba baca ulang chapter yang terasa sulit." :
+                                     "Tidak apa-apa. Setiap timeline bisa diulang. Baca ulang chapter lalu coba lagi misinya.";
+  if(pct>=80) giveAch("master"); if(right===12) giveAch("perfect");
+}
+$("#btnRetry").onclick = ()=>{ S.answers=[]; S.quizDone=false; S.exp = S.chaptersDone.length*50; save(); updateUI(); quizEnter(); $("#quizIntro").style.display="block"; };
+
+/* =====================================================
+   H. REFLEKSI
+   ===================================================== */
+function buildReflect(){
+  $("#ending").classList.remove("show");
+  $("#rqList").innerHTML = REFLECTIONS.map((q,i)=>`
+    <div class="rq"><label class="q">${i+1}. ${q}</label>
+      <div class="scale" data-i="${i}">${[1,2,3,4,5].map(n=>`<button type="button" data-v="${n}" class="${S.reflect.scale[i]==n?'on':''}">${n}</button>`).join("")}</div>
+      <textarea data-t="${i}" placeholder="Tulis refleksimu di sini…">${S.reflect.text[i]||""}</textarea></div>`).join("");
+  $$(".scale").forEach(sc=>sc.querySelectorAll("button").forEach(b=>b.onclick=()=>{
+    sc.querySelectorAll("button").forEach(x=>x.classList.remove("on")); b.classList.add("on");
+    S.reflect.scale[sc.dataset.i]=+b.dataset.v; save();
+  }));
+  $$("textarea[data-t]").forEach(t=>t.oninput=()=>{ S.reflect.text[t.dataset.t]=t.value; save(); });
+  if(S.reflectSaved) $("#ending").classList.add("show");
+}
+$("#btnSaveRef").onclick = ()=>{
+  S.reflectSaved = true; giveAch("reflect"); save(); updateUI();
+  $("#ending").classList.add("show"); mothBurst();
+  setTimeout(()=>$("#ending").scrollIntoView({behavior:"smooth",block:"center"}),200);
+};
+
+/* =====================================================
+   I. TOMBOL UMUM + MODAL
+   ===================================================== */
+$("#btnStart").onclick = ()=>{
+  if(S.quizDone) go("reflect"); else if(S.answers.length) go("quiz");
+  else if(S.chaptersDone.length) go("hub"); else go("prolog");
+};
+$("#btnHow").onclick = ()=>$("#mHow").classList.add("show");
+$("#btnJournal").onclick = ()=>$("#mJournal").classList.add("show");
+$("#btnAch").onclick = ()=>{ buildAch(); $("#mAch").classList.add("show"); };
+$("#btnRewind").onclick = rewind;
+$("#btnReset").onclick = ()=>{ if(confirm("Hapus semua progres dan refleksi?")){ S=JSON.parse(JSON.stringify(DEFAULT)); save(); history_=[]; refreshMenu(); toast("Data direset."); } };
+
+/* =====================================================
+   J. MUSIK LATAR (Web Audio, tanpa file eksternal)
+   ===================================================== */
+let ac=null, master=null, oscs=[], musicOn=false;
+/* Musik generatif orisinal: pad hangat + arpeggio kotak musik + melodi pentatonik + gema.
+   Edit CHORDS / MELODY / STEP_DUR untuk mengubah nuansa lagu. */
+const STEP_DUR = 0.42;                       // detik per not 1/8 (~71 bpm)
+const CHORDS = [                             // progresi: Am – F – C – G
+  {bass:110.00, pad:[220.00,261.63,329.63,392.00], arp:[220.00,261.63,329.63,392.00,493.88,392.00,329.63,261.63]},
+  {bass:87.31,  pad:[174.61,220.00,261.63,329.63], arp:[174.61,220.00,261.63,329.63,440.00,329.63,261.63,220.00]},
+  {bass:130.81, pad:[196.00,261.63,329.63,392.00], arp:[261.63,329.63,392.00,493.88,523.25,493.88,392.00,329.63]},
+  {bass:98.00,  pad:[196.00,246.94,293.66,392.00], arp:[196.00,246.94,293.66,392.00,493.88,392.00,293.66,246.94]}
+];
+const MELODY = [                             // 8 langkah per birama; null = diam
+  [659.25,null,587.33,null,523.25,null,587.33,null],
+  [523.25,null,null,440.00,523.25,null,587.33,null],
+  [659.25,null,783.99,null,659.25,null,523.25,null],
+  [587.33,null,null,493.88,587.33,null,null,null]
+];
+let seqTimer=null, nextT=0, stepN=0, wet=null;
+function tone(freq,t,dur,type,vol,attack){
+  const o=ac.createOscillator(), g=ac.createGain();
+  o.type=type; o.frequency.value=freq;
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(vol,t+attack);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g); g.connect(master); g.connect(wet);
+  o.start(t); o.stop(t+dur+0.05);
+}
+function scheduleStep(n,t){
+  const bar=Math.floor(n/8)%CHORDS.length, s=n%8, C=CHORDS[bar];
+  if(s===0){
+    C.pad.forEach((f,i)=>tone(f,t,STEP_DUR*8,i%2?"sine":"triangle",0.028,1.2));
+    tone(C.bass,t,STEP_DUR*7,"sine",0.11,0.05);
+  }
+  // arpeggio kotak musik (sine + oktaf tipis)
+  const f=C.arp[s]; tone(f,t,1.4,"sine",0.07,0.008); tone(f*2,t,0.7,"sine",0.018,0.008);
+  // melodi: kadang dilewati agar terasa hidup
+  const m=MELODY[bar][s];
+  if(m && Math.random()<0.85) tone(m,t+(Math.random()*0.03),1.6,"triangle",0.055,0.04);
+}
+function startMusic(){
+  ac = ac || new (window.AudioContext||window.webkitAudioContext)();
+  if(ac.state==="suspended") ac.resume();
+  master = ac.createGain(); master.gain.value=0; master.connect(ac.destination);
+  // gema (delay + feedback + lowpass) agar terdengar seperti ruangan sepi
+  wet = ac.createGain(); wet.gain.value=0.5;
+  const dl=ac.createDelay(1.5); dl.delayTime.value=STEP_DUR*1.5;
+  const fb=ac.createGain(); fb.gain.value=0.42;
+  const lp=ac.createBiquadFilter(); lp.type="lowpass"; lp.frequency.value=1800;
+  wet.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(master);
+  master.gain.linearRampToValueAtTime(0.9, ac.currentTime+2);
+  nextT=ac.currentTime+0.15; stepN=0;
+  seqTimer=setInterval(()=>{
+    while(nextT < ac.currentTime+0.6){ scheduleStep(stepN,nextT); nextT+=STEP_DUR; stepN++; }
+  },100);
+}
+function stopMusic(){
+  if(seqTimer){ clearInterval(seqTimer); seqTimer=null; }
+  if(!master) return;
+  master.gain.linearRampToValueAtTime(0, ac.currentTime+1.2);
+  const m=master; setTimeout(()=>{ try{m.disconnect()}catch(e){} }, 3500);
+}
+$("#btnMusic").onclick = ()=>{
+  try{
+    musicOn=!musicOn; if(musicOn) startMusic(); else stopMusic();
+    $("#btnMusic").textContent = "♪ Musik: "+(musicOn?"ON":"OFF");
+  }catch(e){ toast("Audio tidak didukung browser ini."); musicOn=false; }
+};
+
+/* =====================================================
+   K. EFEK VISUAL: cahaya melayang + semburan ngengat
+   ===================================================== */
+const cv=$("#fx"), cx=cv.getContext("2d"); let W,H,parts=[];
+function resize(){ W=cv.width=innerWidth; H=cv.height=innerHeight; }
+addEventListener("resize",resize); resize();
+for(let i=0;i<40;i++) parts.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*2+.6,vx:(Math.random()-.5)*.25,vy:-Math.random()*.3-.05,a:Math.random(),da:(Math.random()*.01+.003)*(Math.random()<.5?-1:1),moth:false});
+function mothBurst(){
+  for(let i=0;i<14;i++) parts.push({x:W/2+(Math.random()-.5)*200,y:H*.6,r:8+Math.random()*8,vx:(Math.random()-.5)*3,vy:-Math.random()*3-1,a:1,da:-.008,moth:true,life:140});
+}
+function drawMoth(p){
+  cx.save(); cx.translate(p.x,p.y); cx.globalAlpha=Math.max(p.a,0);
+  const flap=Math.sin(Date.now()/70+p.x)*.6+.7; cx.fillStyle="#8fb2d6"; cx.shadowColor="#6b8cae"; cx.shadowBlur=12;
+  cx.beginPath(); cx.ellipse(-p.r*.5,0,p.r*.6*flap,p.r*.9,-.4,0,7); cx.fill();
+  cx.beginPath(); cx.ellipse(p.r*.5,0,p.r*.6*flap,p.r*.9,.4,0,7); cx.fill(); cx.restore();
+}
+/* latar sinematik: bokeh lampu kota + hujan tipis di jendela */
+const bokeh=[...Array(8)].map(()=>({x:Math.random()*W,y:Math.random()*H,r:50+Math.random()*90,vx:(Math.random()-.5)*.15,vy:(Math.random()-.5)*.1,c:["107,140,174","212,165,165","224,142,69"][Math.floor(Math.random()*3)],a:.05+Math.random()*.07}));
+const rain=[...Array(70)].map(()=>({x:Math.random()*W,y:Math.random()*H,l:10+Math.random()*22,v:5+Math.random()*5}));
+function drawBack(){
+  bokeh.forEach(b=>{ b.x+=b.vx; b.y+=b.vy; if(b.x<-b.r)b.x=W+b.r; if(b.x>W+b.r)b.x=-b.r; if(b.y<-b.r)b.y=H+b.r; if(b.y>H+b.r)b.y=-b.r;
+    const g=cx.createRadialGradient(b.x,b.y,0,b.x,b.y,b.r); g.addColorStop(0,`rgba(${b.c},${b.a*2})`); g.addColorStop(.7,`rgba(${b.c},${b.a})`); g.addColorStop(1,`rgba(${b.c},0)`);
+    cx.fillStyle=g; cx.beginPath(); cx.arc(b.x,b.y,b.r,0,7); cx.fill(); });
+  cx.strokeStyle="rgba(170,200,230,.13)"; cx.lineWidth=1;
+  rain.forEach(d=>{ d.y+=d.v; d.x-=d.v*.25; if(d.y>H+30){d.y=-30;d.x=Math.random()*W+40;} if(d.x<-30)d.x=W+30;
+    cx.beginPath(); cx.moveTo(d.x,d.y); cx.lineTo(d.x+d.l*.25,d.y-d.l); cx.stroke(); });
+}
+function loop(){
+  cx.clearRect(0,0,W,H);
+  drawBack();
+  for(let i=parts.length-1;i>=0;i--){
+    const p=parts[i]; p.x+=p.vx; p.y+=p.vy;
+    if(p.moth){ p.a+=p.da; p.life--; if(p.life<=0){parts.splice(i,1);continue;} drawMoth(p); }
+    else{ p.a+=p.da; if(p.a>1||p.a<.1) p.da*=-1; if(p.y<-10) p.y=H+10; if(p.x<-10) p.x=W+10; if(p.x>W+10) p.x=-10;
+      cx.fillStyle=`rgba(224,142,69,${Math.max(0,Math.min(1,p.a))*.7})`; cx.shadowColor="#e08e45"; cx.shadowBlur=10;
+      cx.beginPath(); cx.arc(p.x,p.y,p.r,0,7); cx.fill(); cx.shadowBlur=0; }
+  }
+  requestAnimationFrame(loop);
+}
+loop();
+
+/* =====================================================
+   L. INISIALISASI
+   ===================================================== */
+refreshMenu();
+</script>
+</body>
+</html>
